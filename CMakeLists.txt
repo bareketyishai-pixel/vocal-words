@@ -94,3 +94,29 @@ target_sources(KaraokeTests PRIVATE Tests/KaraokeTests.cpp)
 target_include_directories(KaraokeTests PRIVATE Karaoke $<TARGET_PROPERTY:KaraokeMaker,INCLUDE_DIRECTORIES>)
 target_compile_definitions(KaraokeTests PRIVATE $<TARGET_PROPERTY:KaraokeMaker,COMPILE_DEFINITIONS>)
 target_link_libraries(KaraokeTests PRIVATE KaraokeMaker)
+
+# ---------------------------------------------------------------- Sheep Shears
+juce_add_plugin(SheepShears
+  COMPANY_NAME "Bareket Studio"
+  COMPANY_COPYRIGHT "Bareket Studio"
+  BUNDLE_ID com.bareketstudio.sheepshears
+  PLUGIN_MANUFACTURER_CODE Bark
+  PLUGIN_CODE Shep
+  FORMATS VST3
+  PRODUCT_NAME "Sheep Shears"
+  DESCRIPTION "Tames every S, consonant and breath by itself"
+  VST3_CATEGORIES Fx Dynamics
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
+  EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+  COPY_PLUGIN_AFTER_BUILD FALSE)
+target_sources(SheepShears PRIVATE Sheep/SheepProcessor.cpp Sheep/SheepEditor.cpp Sheep/Detector.cpp)
+target_compile_definitions(SheepShears PUBLIC JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_REPORT_APP_USAGE=0)
+target_link_libraries(SheepShears
+  PRIVATE VocalWordsAssets juce::juce_audio_utils juce::juce_audio_processors juce::juce_gui_basics
+  PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+
+juce_add_console_app(SheepTests PRODUCT_NAME "SheepTests")
+target_sources(SheepTests PRIVATE Tests/SheepTests.cpp)
+target_include_directories(SheepTests PRIVATE Sheep $<TARGET_PROPERTY:SheepShears,INCLUDE_DIRECTORIES>)
+target_compile_definitions(SheepTests PRIVATE $<TARGET_PROPERTY:SheepShears,COMPILE_DEFINITIONS>)
+target_link_libraries(SheepTests PRIVATE SheepShears)
