@@ -21,7 +21,8 @@ set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 9.0.7 GIT_SHALLOW TRUE)
 FetchContent_Declare(whisper GIT_REPOSITORY https://github.com/ggml-org/whisper.cpp.git GIT_TAG c331e9ca30b539cb5104150cabd654b6d6cd011c)
-FetchContent_MakeAvailable(JUCE whisper)
+FetchContent_Declare(eigen URL https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz SOURCE_SUBDIR do-not-build)
+FetchContent_MakeAvailable(JUCE whisper eigen)
 
 juce_add_plugin(VocalWords
   COMPANY_NAME "Bareket Studio"
@@ -38,7 +39,7 @@ juce_add_plugin(VocalWords
   COPY_PLUGIN_AFTER_BUILD FALSE)
 
 juce_add_binary_data(VocalWordsAssets SOURCES
-  Assets/IBMPlexSansHebrew_500Medium.ttf Assets/IBMPlexSansHebrew_700Bold.ttf Assets/SecularOne_400Regular.ttf)
+  Assets/IBMPlexSansHebrew_500Medium.ttf Assets/IBMPlexSansHebrew_700Bold.ttf Assets/SecularOne_400Regular.ttf Assets/Karantina_700Bold.ttf)
 
 target_sources(VocalWords PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Recognizer.cpp Source/Words.cpp)
 target_compile_definitions(VocalWords PUBLIC JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_REPORT_APP_USAGE=0)
@@ -52,3 +53,44 @@ target_sources(VocalWordsTests PRIVATE Tests/Tests.cpp)
 target_include_directories(VocalWordsTests PRIVATE Source $<TARGET_PROPERTY:VocalWords,INCLUDE_DIRECTORIES>)
 target_compile_definitions(VocalWordsTests PRIVATE $<TARGET_PROPERTY:VocalWords,COMPILE_DEFINITIONS>)
 target_link_libraries(VocalWordsTests PRIVATE VocalWords)
+
+# ---------------------------------------------------------------- Karaoke Maker
+file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS Engine/*.cpp)
+add_library(DemucsEngine STATIC ${ENGINE_SOURCES})
+target_include_directories(DemucsEngine PUBLIC ${eigen_SOURCE_DIR} PUBLIC Engine)
+if(MSVC)
+  target_compile_options(DemucsEngine PRIVATE /arch:AVX2 /bigobj /EHsc /W0 /fp:fast)
+  target_compile_definitions(DemucsEngine PRIVATE _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES NOMINMAX)
+  target_compile_definitions(DemucsEngine PUBLIC EIGEN_MAX_ALIGN_BYTES=32)
+else()
+  target_compile_options(DemucsEngine PRIVATE -O3 -mavx2 -mfma -mf16c -w)
+  target_compile_definitions(DemucsEngine PUBLIC EIGEN_MAX_ALIGN_BYTES=32)
+endif()
+
+juce_add_plugin(KaraokeMaker
+  COMPANY_NAME "Bareket Studio"
+  COMPANY_COPYRIGHT "Bareket Studio"
+  BUNDLE_ID com.bareketstudio.karaokemaker
+  PLUGIN_MANUFACTURER_CODE Bark
+  PLUGIN_CODE Kark
+  FORMATS VST3
+  PRODUCT_NAME "Karaoke Maker"
+  DESCRIPTION "Removes the singing from a song"
+  VST3_CATEGORIES Fx Tools
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
+  EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+  COPY_PLUGIN_AFTER_BUILD FALSE)
+target_sources(KaraokeMaker PRIVATE Karaoke/KaraokeProcessor.cpp Karaoke/KaraokeEditor.cpp Karaoke/Separator.cpp)
+target_compile_definitions(KaraokeMaker PUBLIC JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_REPORT_APP_USAGE=0 JUCE_USE_MP3AUDIOFORMAT=1)
+target_link_libraries(KaraokeMaker
+  PRIVATE VocalWordsAssets DemucsEngine juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp juce::juce_gui_basics
+  PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+if(MSVC)
+  target_compile_options(KaraokeMaker PRIVATE /bigobj)
+endif()
+
+juce_add_console_app(KaraokeTests PRODUCT_NAME "KaraokeTests")
+target_sources(KaraokeTests PRIVATE Tests/KaraokeTests.cpp)
+target_include_directories(KaraokeTests PRIVATE Karaoke $<TARGET_PROPERTY:KaraokeMaker,INCLUDE_DIRECTORIES>)
+target_compile_definitions(KaraokeTests PRIVATE $<TARGET_PROPERTY:KaraokeMaker,COMPILE_DEFINITIONS>)
+target_link_libraries(KaraokeTests PRIVATE KaraokeMaker)

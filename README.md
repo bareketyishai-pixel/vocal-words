@@ -10,8 +10,14 @@
 5. לחיצה כפולה מתקנת כתיב. את קצות המילה הנבחרת גוררים על הסרט.
 6. **מילות השיר**: מדביקים את הטקסט, והזיהוי רק מתאים אותו לזמנים.
 
+# Karaoke Maker
+
+פלאגין VST3 שמוריד את השירה משיר. גוררים קובץ, מחכים, וגוררים את הקריוקי לערוץ ב־Live.
+**קריוקי מיידי** מחליש את השירה ישר במה שמתנגן בערוץ, בלי לחכות.
+
 ## רישוי
 © Bareket Studio. הקוד ברישיון AGPL-3.0 (ראו LICENSE).
 משתמש ב־[JUCE](https://juce.com) (AGPLv3), [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT),
 מודל העברית של [ivrit.ai](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ggml) (Apache-2.0),
-והגופנים IBM Plex Sans Hebrew ו־Secular One (OFL).
+מנוע ההפרדה [demucs.cpp](https://github.com/sevagh/demucs.cpp) (MIT, שונה לטובת מהירות) עם מודל [Demucs](https://github.com/facebookresearch/demucs) (MIT) ו־[Eigen](https://eigen.tuxfamily.org) (MPL2),
+והגופנים Karantina, IBM Plex Sans Hebrew ו־Secular One (OFL).
