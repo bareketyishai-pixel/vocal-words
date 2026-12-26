@@ -465,13 +465,13 @@ void demucscpp::common_encoder_layer(
 
     // Swap the first and last dimensions to get a tensor with dimensions (B, C,
     // T)
-    Eigen::array<int, 3> permute_dims_3 = {1, 2, 0};
+    Eigen::array<Eigen::Index, 3> permute_dims_3 = {1, 2, 0};
     Eigen::Tensor3dXf q_shuf = q.shuffle(permute_dims_3);
 
     // Normalize the output with norm_out/MyGroupNorm
     q = demucscpp::group_norm(q_shuf, norm_out_weight, norm_out_bias, 1, eps);
 
-    Eigen::array<int, 3> permute_dims_4 = {0, 2, 1};
+    Eigen::array<Eigen::Index, 3> permute_dims_4 = {0, 2, 1};
     q_shuf = q.shuffle(permute_dims_4);
 
     q = q_shuf;
