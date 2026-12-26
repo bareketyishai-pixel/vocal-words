@@ -143,10 +143,10 @@ Eigen::Tensor3dXf conv1d(const Eigen::Tensor3dXf &x, const Eigen::Tensor3dXf &w,
         fast::conv(x.data(), in, T, 1, w.data(), b.data(), out, s, y.data(), ot, 1, activate);
         return y;
     }
-    const Eigen::Tensor3dXf xs = x.shuffle(Eigen::array<int, 3>({1, 2, 0}));
+    const Eigen::Tensor3dXf xs = x.shuffle(Eigen::array<Eigen::Index, 3>({1, 2, 0}));
     Eigen::Tensor3dXf y(out, ot, B);
     fast::conv(xs.data(), in, T, B, w.data(), b.data(), out, s, y.data(), ot, B, activate);
-    return y.shuffle(Eigen::array<int, 3>({2, 0, 1}));
+    return y.shuffle(Eigen::array<Eigen::Index, 3>({2, 0, 1}));
 }
 
 template <int in, int out, int k, int stride, int pad, int dilation>
@@ -184,10 +184,10 @@ Eigen::Tensor3dXf conv1d_tr(const Eigen::Tensor3dXf &x, const Eigen::Tensor3dXf 
         fast::conv_tr(x.data(), in, T, 1, w.data(), b.data(), out, k, stride, pad, y.data(), ot, activate);
         return y;
     }
-    const Eigen::Tensor3dXf xs = x.shuffle(Eigen::array<int, 3>({1, 2, 0}));
+    const Eigen::Tensor3dXf xs = x.shuffle(Eigen::array<Eigen::Index, 3>({1, 2, 0}));
     Eigen::Tensor3dXf y(out, ot, B);
     fast::conv_tr(xs.data(), in, T, B, w.data(), b.data(), out, k, stride, pad, y.data(), ot, activate);
-    return y.shuffle(Eigen::array<int, 3>({2, 0, 1}));
+    return y.shuffle(Eigen::array<Eigen::Index, 3>({2, 0, 1}));
 }
 
 template <int in, int out, int k, int stride, int pad, int dilation>
