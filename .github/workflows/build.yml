@@ -14,30 +14,41 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
       - name: Build
-        run: cmake --build build --config Release --target VocalWords_VST3 VocalWordsTests --parallel
+        run: cmake --build build --config Release --target VocalWords_VST3 VocalWordsTests KaraokeMaker_VST3 KaraokeTests --parallel
       - name: Own tests
         shell: bash
         run: |
           mkdir -p shots
           "$(find build -name VocalWordsTests.exe | head -1)" --shots "$(cygpath -w "$PWD/shots")"
+          "$(find build -name KaraokeTests.exe | head -1)" --shots "$(cygpath -w "$PWD/shots")"
+      - name: Separation with the real model
+        shell: bash
+        run: |
+          curl -sSfL -o model.bin https://huggingface.co/datasets/Retrobear/demucs.cpp/resolve/main/ggml-model-htdemucs_ft_vocals-4s-f16.bin
+          ls -l model.bin
+          "$(find build -name KaraokeTests.exe | head -1)" --model model.bin 30
       - name: Collect
         shell: bash
         run: |
           mkdir -p out
           cp -r "$(find build -type d -name 'Vocal Words.vst3' | head -1)" out/
+          cp -r "$(find build -type d -name 'Karaoke Maker.vst3' | head -1)" out/
           find out -type f
       - name: Check the plugin like a host does (pluginval)
         shell: pwsh
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
           Expand-Archive pluginval.zip -DestinationPath pluginval
-          $p = Start-Process -Wait -PassThru -NoNewWindow pluginval/pluginval.exe -ArgumentList '--strictness-level 5 --verbose --validate-in-process --validate "out\Vocal Words.vst3"'
-          exit $p.ExitCode
+          foreach ($name in 'Vocal Words','Karaoke Maker') {
+            $p = Start-Process -Wait -PassThru -NoNewWindow pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --verbose --validate-in-process --validate `"out\$name.vst3`""
+            if ($p.ExitCode -ne 0) { Write-Output "::error::$name did not pass pluginval"; exit 1 }
+          }
       - name: Installer
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=0.1.${{ github.run_number }}" Installer\VocalWords.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=0.1.${{ github.run_number }}" Installer\KaraokeMaker.iss
           Compress-Archive -Path "out\Vocal Words.vst3" -DestinationPath out\VocalWords-VST3.zip
       - uses: actions/upload-artifact@v4
         if: always()
@@ -50,4 +61,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v0.1.${{ github.run_number }}" out/VocalWords-Setup.exe out/VocalWords-VST3.zip --target "${{ github.sha }}" --title "Vocal Words 0.1.${{ github.run_number }}" --notes-file Installer/release.md
+        run: gh release create "v0.1.${{ github.run_number }}" out/VocalWords-Setup.exe out/KaraokeMaker-Setup.exe out/VocalWords-VST3.zip --target "${{ github.sha }}" --title "Vocal Words + Karaoke Maker 0.1.${{ github.run_number }}" --notes-file Installer/release.md
