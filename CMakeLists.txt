@@ -155,3 +155,38 @@ target_sources(MoltenTests PRIVATE Tests/MoltenTests.cpp)
 target_include_directories(MoltenTests PRIVATE Molten $<TARGET_PROPERTY:Molten,INCLUDE_DIRECTORIES>)
 target_compile_definitions(MoltenTests PRIVATE $<TARGET_PROPERTY:Molten,COMPILE_DEFINITIONS>)
 target_link_libraries(MoltenTests PRIVATE Molten)
+
+# ---------------------------------------------------------------- Apse
+juce_add_console_app(ChoirTests PRODUCT_NAME "ChoirTests")
+target_sources(ChoirTests PRIVATE Tests/ChoirTests.cpp Apse/Choir.cpp Molten/Voice.cpp)
+target_include_directories(ChoirTests PRIVATE Apse Molten)
+target_compile_definitions(ChoirTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(ChoirTests PRIVATE juce::juce_dsp juce::juce_audio_basics PUBLIC juce::juce_recommended_config_flags)
+
+juce_add_plugin(Apse
+  COMPANY_NAME "Bareket Studio"
+  COMPANY_COPYRIGHT "Bareket Studio"
+  BUNDLE_ID com.bareketstudio.apse
+  PLUGIN_MANUFACTURER_CODE Bark
+  PLUGIN_CODE Apse
+  FORMATS VST3
+  PRODUCT_NAME "Apse"
+  DESCRIPTION "One voice becomes a choir"
+  VST3_CATEGORIES Fx Tools
+  IS_SYNTH FALSE NEEDS_MIDI_INPUT FALSE NEEDS_MIDI_OUTPUT FALSE
+  EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+  COPY_PLUGIN_AFTER_BUILD FALSE)
+target_sources(Apse PRIVATE Apse/ApseProcessor.cpp Apse/ApseEditor.cpp Apse/Choir.cpp Molten/Voice.cpp)
+target_compile_definitions(Apse PUBLIC JUCE_WEB_BROWSER=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_REPORT_APP_USAGE=0 JUCE_USE_MP3AUDIOFORMAT=1)
+target_link_libraries(Apse
+  PRIVATE VocalWordsAssets juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp juce::juce_gui_basics
+  PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+if(MSVC)
+  target_compile_options(Apse PRIVATE /bigobj)
+endif()
+
+juce_add_console_app(ApseTests PRODUCT_NAME "ApseTests")
+target_sources(ApseTests PRIVATE Tests/ApseTests.cpp)
+target_include_directories(ApseTests PRIVATE Apse $<TARGET_PROPERTY:Apse,INCLUDE_DIRECTORIES>)
+target_compile_definitions(ApseTests PRIVATE $<TARGET_PROPERTY:Apse,COMPILE_DEFINITIONS>)
+target_link_libraries(ApseTests PRIVATE Apse)
