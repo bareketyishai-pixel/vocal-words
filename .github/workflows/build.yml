@@ -14,7 +14,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
       - name: Build
-        run: cmake --build build --config Release --target VocalWords_VST3 VocalWordsTests KaraokeMaker_VST3 KaraokeTests SheepShears_VST3 SheepTests Molten_VST3 MoltenTests MoltenVoiceTests --parallel
+        run: cmake --build build --config Release --target VocalWords_VST3 VocalWordsTests KaraokeMaker_VST3 KaraokeTests SheepShears_VST3 SheepTests Molten_VST3 MoltenTests MoltenVoiceTests Apse_VST3 ApseTests ChoirTests --parallel
       - name: Own tests
         shell: bash
         run: |
@@ -24,6 +24,8 @@ jobs:
           "$(find build -name SheepTests.exe | head -1)" --shots "$(cygpath -w "$PWD/shots")"
           "$(find build -name MoltenVoiceTests.exe | head -1)"
           "$(find build -name MoltenTests.exe | head -1)" --shots "$(cygpath -w "$PWD/shots")"
+          "$(find build -name ChoirTests.exe | head -1)"
+          "$(find build -name ApseTests.exe | head -1)" --shots "$(cygpath -w "$PWD/shots")"
       - name: Separation with the real model
         shell: bash
         run: |
@@ -38,13 +40,14 @@ jobs:
           cp -r "$(find build -type d -name 'Karaoke Maker.vst3' | head -1)" out/
           cp -r "$(find build -type d -name 'Sheep Shears.vst3' | head -1)" out/
           cp -r "$(find build -type d -name 'Molten.vst3' | head -1)" out/
+          cp -r "$(find build -type d -name 'Apse.vst3' | head -1)" out/
           find out -type f
       - name: Check the plugin like a host does (pluginval)
         shell: pwsh
         run: |
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
           Expand-Archive pluginval.zip -DestinationPath pluginval
-          foreach ($name in 'Vocal Words','Karaoke Maker','Sheep Shears','Molten') {
+          foreach ($name in 'Vocal Words','Karaoke Maker','Sheep Shears','Molten','Apse') {
             $p = Start-Process -Wait -PassThru -NoNewWindow pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --verbose --validate-in-process --validate `"out\$name.vst3`""
             if ($p.ExitCode -ne 0) { Write-Output "::error::$name did not pass pluginval"; exit 1 }
           }
@@ -56,6 +59,7 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=0.1.${{ github.run_number }}" Installer\KaraokeMaker.iss
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=0.1.${{ github.run_number }}" Installer\SheepShears.iss
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=0.1.${{ github.run_number }}" Installer\Molten.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=0.1.${{ github.run_number }}" Installer\Apse.iss
           Compress-Archive -Path "out\Vocal Words.vst3" -DestinationPath out\VocalWords-VST3.zip
       - uses: actions/upload-artifact@v4
         if: always()
@@ -68,4 +72,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v0.1.${{ github.run_number }}" out/VocalWords-Setup.exe out/KaraokeMaker-Setup.exe out/SheepShears-Setup.exe out/Molten-Setup.exe out/VocalWords-VST3.zip --target "${{ github.sha }}" --title "Vocal Words + Karaoke Maker + Sheep Shears + Molten 0.1.${{ github.run_number }}" --notes-file Installer/release.md
+        run: gh release create "v0.1.${{ github.run_number }}" out/VocalWords-Setup.exe out/KaraokeMaker-Setup.exe out/SheepShears-Setup.exe out/Molten-Setup.exe out/Apse-Setup.exe out/VocalWords-VST3.zip --target "${{ github.sha }}" --title "Vocal Words + Karaoke Maker + Sheep Shears + Molten + Apse 0.1.${{ github.run_number }}" --notes-file Installer/release.md
